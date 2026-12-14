@@ -104,6 +104,9 @@ Given(
 
 Then('vidí čtyři bloky přehledu studenta a žádný blok učitele', async ({ page }) => {
   for (const key of ['reading', 'todo', 'results', 'news']) await expect(block(page, key)).toBeVisible();
+  // The student of this scenario is carol, an administrator (lib/dashboard.ts STUDENT): no "Moje kurzy" for her (PV-4;
+  // an admin owns no course, D2), as no "Moje studium". A student's block: the scenario of erik below.
+  await expect(block(page, 'courses')).toHaveCount(0);
   await expect(actionsGroup(page)).toHaveCount(0);
   for (const key of ['drafts', 'submitted', 'attention'])
     await expect(page.getByRole('region', { name: t(`${key}.title`) })).toHaveCount(0);
@@ -176,6 +179,14 @@ Then('otevře se jeho běžící pokus bez zahájení nového', async ({ page, s
   }
 });
 
+// PV-4 (CRS-030): a student has "Moje kurzy" – the seeded course (granted to all signed-in users, lib/courses.ts) or the
+// empty state, never the block's error.
+Then('má blok „Moje kurzy“', async ({ page }) => {
+  const courses = block(page, 'courses');
+  await expect(courses).toBeVisible();
+  await expect(courses.getByRole('alert')).toHaveCount(0);
+});
+
 Then('bloky „Pokračovat ve čtení“ a „Poslední výsledky“ ukazují prázdný stav', async ({ page }) => {
   await expect(block(page, 'reading')).toContainText(t('reading.empty'));
   await expect(block(page, 'results')).toContainText(t('results.empty'));
@@ -190,10 +201,10 @@ Given(
   },
 );
 
-Then('vidí rychlé akce a tři bloky přehledu učitele a žádný blok studenta', async ({ page }) => {
-  // "Rychlé akce" are a group of links in the page header (not a block); the three blocks are regions.
+Then('vidí rychlé akce a čtyři bloky přehledu učitele včetně Moje kurzy a žádný blok studenta', async ({ page }) => {
+  // "Rychlé akce" are a group of links in the page header (not a block); the four blocks are regions ("Moje kurzy", PV-4).
   await expect(actionsGroup(page)).toBeVisible();
-  for (const key of ['drafts', 'submitted', 'attention']) await expect(block(page, key)).toBeVisible();
+  for (const key of ['drafts', 'submitted', 'attention', 'courses']) await expect(block(page, key)).toBeVisible();
   for (const key of ['reading', 'todo', 'results', 'news'])
     await expect(page.getByRole('region', { name: t(`${key}.title`) })).toHaveCount(0);
 });
