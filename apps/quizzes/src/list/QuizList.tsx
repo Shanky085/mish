@@ -308,7 +308,7 @@ function Listing({ Page, basePath }: PageProps) {
           value: values.sort,
           onChange: (id) => update({ sort: id as QuizFilters['sort'] }),
         }}
-        resultCount={query.data ? t('list.count', { count: total }) : t('list.counting')}
+        resultCount={query.isError ? '' : query.data ? t('list.count', { count: total }) : t('list.counting')}
         chips={chips}
         clearAll={{ label: t('list.filters.clearAll'), onClear: () => filters.clear() }}
       />

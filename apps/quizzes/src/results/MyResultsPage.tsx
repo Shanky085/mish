@@ -289,7 +289,7 @@ function Listing({ basePath, teacher, viewer }: { basePath: string; teacher: boo
           value: values.sort === 'userName' && !teacher ? 'created' : values.sort,
           onChange: (id) => update({ sort: id as ResultFilters['sort'] }),
         }}
-        resultCount={query.data ? t('results.count', { count: total }) : t('results.counting')}
+        resultCount={query.isError ? '' : query.data ? t('results.count', { count: total }) : t('results.counting')}
         chips={chips}
         clearAll={{ label: t('results.filters.clearAll'), onClear: () => filters.clear() }}
       />
