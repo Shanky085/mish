@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { I18n } from '@mish/i18n';
@@ -35,10 +36,16 @@ const page = {
     },
   ],
 };
-const fetchSpy = vi.fn(
-  async (_input: RequestInfo | URL) =>
-    new Response(JSON.stringify(page), { status: 200, headers: { 'Content-Type': 'application/json' } }),
-);
+let failModels = false;
+const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+  if (failModels && new URL(String(input), 'https://app').pathname === '/api/models') {
+    return new Response(JSON.stringify({ code: 'SERVICE_UNAVAILABLE', status: 503 }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  return new Response(JSON.stringify(page), { status: 200, headers: { 'Content-Type': 'application/json' } });
+});
 
 beforeAll(async () => {
   await fakeAuth(tokensFor('alice-sub', ['student', 'teacher'], 'alice')).restore();
@@ -48,6 +55,7 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   fetchSpy.mockClear();
+  failModels = false;
   localStorage.clear();
 });
 
@@ -69,6 +77,15 @@ describe('models listing for a teacher (#91)', () => {
     for (const row of rows) expect(within(row).queryByRole('link', { name: /Upravit/ })).toBeNull();
     expect(requested().pathname).toBe('/api/models');
     expect(fetchSpy.mock.calls.at(-1)![0]).not.toContain('token');
+  });
+
+  it('a failed model listing shows the error without announcing counting', async () => {
+    failModels = true;
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(remote(i18n, '/models', queryClient));
+
+    expect(await screen.findByText(i18n.t('models:list.error'))).toBeTruthy();
+    expect(screen.queryByText(i18n.t('models:list.counting'))).toBeNull();
   });
 
   it('a link with a filter opens the same listing: Moje koncepty = my drafts in the request', async () => {

@@ -83,6 +83,20 @@ describe('quizzes listing for a student', () => {
     expect(screen.queryByLabelText(i18n.t('quizzes:list.filters.updatedFrom'))).toBeNull();
   });
 
+  it('a failed quiz listing shows the error without announcing counting', async () => {
+    fetchSpy.mockImplementationOnce(async (input) => {
+      expect(new URL(String(input), 'https://app').pathname).toBe('/api/quizzes');
+      return new Response(JSON.stringify({ code: 'SERVICE_UNAVAILABLE', status: 503 }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    render(remote(i18n, '/quizzes'));
+
+    expect(await screen.findByText(i18n.t('quizzes:list.error'))).toBeTruthy();
+    expect(screen.queryByText(i18n.t('quizzes:list.counting'))).toBeNull();
+  });
+
   it('an empty listing says the student text', async () => {
     fetchSpy.mockImplementationOnce(async () => json({ total: 0, page: 0, elements: [] }));
     render(remote(i18n, '/quizzes'));
